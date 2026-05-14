@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tallinna ilmateade</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --accent: #0f766e;
+      --line: #d8dee9;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #eaf2ff 0%, var(--bg) 42%, #eef6f4 100%);
+      color: var(--text);
+    }
+
+    main {
+      width: min(920px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: flex-end;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 6vw, 4rem);
+      line-height: 1;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
+    .weather-card {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      padding: 24px;
+      border: 1px solid rgba(216, 222, 233, 0.8);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--shadow);
+    }
+
+    .current {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .icon {
+      width: 96px;
+      height: 96px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #e6f4f1;
+      font-size: 48px;
+      flex: 0 0 auto;
+    }
+
+    .temp {
+      font-size: clamp(3rem, 10vw, 6rem);
+      line-height: 0.95;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .description {
+      margin-top: 10px;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .details {
+      display: grid;
+      gap: 12px;
+      align-content: center;
+    }
+
+    .detail {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail:last-child {
+      border-bottom: 0;
+    }
+
+    .detail span:first-child {
+      color: var(--muted);
+    }
+
+    .forecast {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .day {
+      min-height: 148px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .day strong {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .day .mini-icon {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    .range {
+      margin-top: 10px;
+      font-weight: 700;
+    }
+
+    .status {
+      min-height: 24px;
+      margin-top: 18px;
+      color: var(--muted);
+    }
+
+    .error {
+      color: #b42318;
+    }
+
+    @media (max-width: 720px) {
+      main {
+        width: min(100% - 24px, 920px);
+        padding: 28px 0;
+      }
+
+      header,
+      .weather-card,
+      .current {
+        display: block;
+      }
+
+      button {
+        width: 100%;
+        margin-top: 18px;
+      }
+
+      .icon {
+        margin-bottom: 14px;
+      }
+
+      .details {
+        margin-top: 20px;
+      }
+
+      .forecast {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Tallinna ilm</h1>
+        <p>Hetkeilm ja kolme päeva prognoos Open-Meteo API põhjal.</p>
+      </div>
+      <button id="refresh" type="button">Värskenda</button>
+    </header>
+
+    <section class="weather-card" aria-live="polite">
+      <div class="current">
+        <div id="weatherIcon" class="icon" aria-hidden="true">...</div>
+        <div>
+          <div id="temperature" class="temp">--°</div>
+          <div id="description" class="description">Laen ilmateadet...</div>
+        </div>
+      </div>
+
+      <div class="details">
+        <div class="detail">
+          <span>Tuul</span>
+          <strong id="wind">-- km/h</strong>
+        </div>
+        <div class="detail">
+          <span>Asukoht</span>
+          <strong>Tallinn</strong>
+        </div>
+        <div class="detail">
+          <span>Uuendatud</span>
+          <strong id="updated">--</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="forecast" class="forecast" aria-label="Ilmaprognoos"></section>
+    <p id="status" class="status"></p>
+  </main>
+
+  <script>
+    const API_URL = "https://api.open-meteo.com/v1/forecast?latitude=59.44&longitude=24.75&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FTallinn&forecast_days=3";
+
+    const weatherCodes = {
+      0: ["Selge", "☀️"],
+      1: ["Enamasti selge", "🌤️"],
+      2: ["Vahelduv pilvisus", "⛅"],
+      3: ["Pilves", "☁️"],
+      45: ["Udu", "🌫️"],
+      48: ["Härmatisega udu", "🌫️"],
+      51: ["Kerge uduvihm", "🌦️"],
+      53: ["Uduvihm", "🌦️"],
+      55: ["Tihe uduvihm", "🌧️"],
+      61: ["Kerge vihm", "🌧️"],
+      63: ["Vihm", "🌧️"],
+      65: ["Tugev vihm", "🌧️"],
+      71: ["Kerge lumesadu", "🌨️"],
+      73: ["Lumesadu", "🌨️"],
+      75: ["Tugev lumesadu", "❄️"],
+      80: ["Kerged vihmahood", "🌦️"],
+      81: ["Vihmahood", "🌧️"],
+      82: ["Tugevad vihmahood", "⛈️"],
+      95: ["Äike", "⛈️"],
+      96: ["Äike ja rahe", "⛈️"],
+      99: ["Tugev äike ja rahe", "⛈️"]
+    };
+
+    const elements = {
+      button: document.querySelector("#refresh"),
+      description: document.querySelector("#description"),
+      forecast: document.querySelector("#forecast"),
+      icon: document.querySelector("#weatherIcon"),
+      status: document.querySelector("#status"),
+      temperature: document.querySelector("#temperature"),
+      updated: document.querySelector("#updated"),
+      wind: document.querySelector("#wind")
+    };
+
+    function getWeather(code) {
+      return weatherCodes[code] || ["Teadmata ilm", "🌡️"];
+    }
+
+    function formatTime(value) {
+      return new Intl.DateTimeFormat("et-EE", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      }).format(new Date(value));
+    }
+
+    function formatDay(value) {
+      return new Intl.DateTimeFormat("et-EE", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+      }).format(new Date(value));
+    }
+
+    function renderForecast(daily) {
+      elements.forecast.innerHTML = daily.time.map((date, index) => {
+        const [description, icon] = getWeather(daily.weather_code[index]);
+        const max = Math.round(daily.temperature_2m_max[index]);
+        const min = Math.round(daily.temperature_2m_min[index]);
+
+        return `
+          <article class="day">
+            <strong>${formatDay(date)}</strong>
+            <div class="mini-icon" aria-hidden="true">${icon}</div>
+            <p>${description}</p>
+            <div class="range">${min}° kuni ${max}°</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function loadWeather() {
+      elements.button.disabled = true;
+      elements.status.className = "status";
+      elements.status.textContent = "Laen värskeid andmeid...";
+
+      try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+          throw new Error("API vastus ei olnud korras.");
+        }
+
+        const data = await response.json();
+        const [description, icon] = getWeather(data.current.weather_code);
+
+        elements.icon.textContent = icon;
+        elements.temperature.textContent = `${Math.round(data.current.temperature_2m)}°`;
+        elements.description.textContent = description;
+        elements.wind.textContent = `${Math.round(data.current.wind_speed_10m)} km/h`;
+        elements.updated.textContent = formatTime(data.current.time);
+        renderForecast(data.daily);
+        elements.status.textContent = "Andmed pärinevad Open-Meteo teenusest.";
+      } catch (error) {
+        elements.status.className = "status error";
+        elements.status.textContent = "Ilmateadet ei saanud laadida. Proovi mõne hetke pärast uuesti.";
+      } finally {
+        elements.button.disabled = false;
+      }
+    }
+
+    elements.button.addEventListener("click", loadWeather);
+    loadWeather();
+  </script>
+</body>
+</html>
